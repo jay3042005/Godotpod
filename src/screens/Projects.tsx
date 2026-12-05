@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FolderPlus, FolderOpen, RefreshCw, Trash2, AlertTriangle, XCircle, Info, CheckCircle2, ImagePlus, Terminal, Package, Download, FolderKanban, Apple } from "lucide-react";
+import { FolderPlus, FolderOpen, RefreshCw, Trash2, AlertTriangle, XCircle, Info, CheckCircle2, ImagePlus, Terminal, Package, Download, FolderKanban, Apple, Smartphone } from "lucide-react";
 import { useStore } from "../store";
 import { Button, Card, Chip, Empty, Field, PageHeader, Toggle } from "../components/ui";
 import { invoke, pickFile, pickFolder } from "../lib/bridge";
@@ -66,7 +66,7 @@ export function ProjectsScreen() {
   if (cfg.projects.length === 0)
     return (
       <div className="page">
-        <PageHeader title="Projects" subtitle="Godot 4 .NET projects you build for iOS." />
+        <PageHeader title="Projects" subtitle="Godot 4 projects (C# or GDScript) you build for iOS." />
         <Empty icon={<FolderKanban size={28} />} title="No projects yet">
           <p className="muted">Pick the folder that contains your project.godot.</p>
           <Button variant="primary" icon={<FolderPlus size={15} />} loading={adding} onClick={add}>
@@ -107,7 +107,7 @@ export function ProjectsScreen() {
     <div className="page">
       <PageHeader
         title="Projects"
-        subtitle="Godot 4 .NET projects you build for iOS."
+        subtitle="Godot 4 projects (C# or GDScript) you build for iOS."
         actions={
           <Button variant="primary" icon={<FolderPlus size={15} />} loading={adding} onClick={add}>
             Add project
@@ -186,6 +186,18 @@ export function ProjectsScreen() {
             <Button size="sm" variant="ghost" icon={<Trash2 size={13} />} onClick={() => remove(p.path)}>
               Remove from GodotPod
             </Button>
+            <Button
+              size="sm"
+              icon={<Smartphone size={13} />}
+              title="Adds iPhone / Push buttons and a GodotPod panel to the Godot editor (addons/godotpod)"
+              onClick={() =>
+                invoke<string>("install_godot_plugin", { project: p.path })
+                  .then((msg) => toast(msg, "ok"))
+                  .catch((e) => toast(String(e), "error"))
+              }
+            >
+              Godot editor plugin
+            </Button>
             <Button size="sm" variant="primary" onClick={() => setScreen("build")}>
               Go to Build
             </Button>
@@ -225,14 +237,14 @@ export function ProjectsScreen() {
                 </select>
               </Field>
             </div>
-            <Field label="App icon (1024×1024 PNG)">
+            <Field label="App icon (PNG or SVG)">
               <div className="row gap-s">
                 <input className="mono grow" value={p.icon} placeholder="project icon" onChange={(e) => set({ icon: e.target.value })} />
                 <Button
                   size="sm"
                   icon={<ImagePlus size={13} />}
                   onClick={async () => {
-                    const f = await pickFile("App icon", [{ name: "PNG image", extensions: ["png"] }]);
+                    const f = await pickFile("App icon", [{ name: "PNG or SVG image", extensions: ["png", "svg"] }]);
                     if (f) set({ icon: f });
                   }}
                 />

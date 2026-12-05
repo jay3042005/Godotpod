@@ -1,86 +1,87 @@
 <p align="center">
-  <img src="public/icon.svg" width="96" alt="GodotPod icon" />
+  <img src="public/icon.svg" width="96" height="96" alt="GodotPod logo" />
 </p>
 
 <h1 align="center">GodotPod</h1>
 
 <p align="center">
-  Build <b>Godot 4</b> games (<b>C# / .NET</b> or <b>GDScript</b>) for <b>iOS</b> on <b>Windows</b> — no Mac, no Xcode —
-  and install them on a jailbroken iPhone in one click.
+  <strong>Build Godot 4 games (C# / .NET or GDScript) for iOS on Windows — no Mac, no Xcode — and deploy straight to your iPhone.</strong>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/build.png" alt="GodotPod build screen" width="860" />
+  <img src="https://img.shields.io/badge/Godot-4.x%20C%23%20%26%20GDScript-5da0ff?style=flat-square&logo=godotengine&logoColor=white" alt="Godot 4" />
+  <img src="https://img.shields.io/badge/Platform-Windows%2011%20%2B%20WSL2-1c212e?style=flat-square" alt="Windows 11 + WSL2" />
+  <img src="https://img.shields.io/badge/Target-iOS%20arm64%20(Metal)-1c212e?style=flat-square&logo=apple&logoColor=white" alt="iOS arm64" />
+  <img src="https://img.shields.io/badge/Agents-MCP%20%2B%20CLI-36d399?style=flat-square" alt="MCP + CLI" />
+  <img src="https://img.shields.io/badge/License-MIT-767e8e?style=flat-square" alt="MIT License" />
 </p>
 
-GodotPod is a desktop app (Tauri 2 + React) that drives a complete iOS build pipeline inside a
-WSL2 Linux distro: Godot exports your game's `.pck` on Windows, C# code (if any) is compiled with
-.NET NativeAOT for `ios-arm64`, the official Godot iOS engine library is linked with an open-source
-Apple toolchain (Theos / ld64), the app is signed with `ldid` and packaged as a `.deb` or `.ipa`,
-then pushed to the phone over USB.
+<p align="center">
+  <img src="docs/screenshots/build.png" alt="GodotPod build pipeline screen" width="900" />
+</p>
+
+GodotPod is a desktop app (Tauri 2 + React) and CLI/MCP build tool that drives a complete iOS build pipeline inside WSL2: Godot exports your game's `.pck` on Windows, C# code (if present) compiles with .NET NativeAOT for `ios-arm64`, the official Godot iOS engine library links with an open-source Apple toolchain (Theos / `ld64`), the app is signed with `ldid` and packaged as a `.deb` or `.ipa`, and then deployed to your iPhone over USB.
+
+---
 
 ## Features
 
-- **Setup Doctor** — checks every piece of the toolchain (WSL distro, Theos, clang/ld64/ldid, iPhoneOS SDKs,
-  .NET 9, Godot iOS templates, uv, Godot editor, Apple Mobile Device service) and fixes each one with a click.
-  Can create a dedicated `GodotPod` WSL distro for you from the official Debian 12 image (`wsl --import`, no Microsoft Store).
-- **Projects** — add any Godot 4 project (C# or GDScript), see what blocks an iOS build (no main scene, ETC2/ASTC import off,
-  no iOS export preset) and fix it in place (backups are written first). Per-project bundle id, version,
-  auto-incrementing build number, renderer, icon, install method and debug logging.
-- **Build** — an 8-stage pipeline (Export PCK → Sync → C# AOT → Link → Assemble → Sign → Package → Install;
-  GDScript projects skip Sync and C# AOT)
-  with per-stage timing, a filterable live log, *Fast rebuild* (skip AOT when only assets changed) and
-  **Build & Run**.
-- **Device** — model, iOS version, jailbreak type and TrollStore detection; install / launch / kill /
-  uninstall; live memory and CPU of your game.
-- **Diagnostics** — tail the Godot log from the device and symbolicate crash reports (crashes and
-  stackshots) against the exact binary you built, C# frames included.
-- **AI agents** — one click registers a `godotpod` MCP server and skill with the coding-agent CLIs it
-  finds (omp, Claude Code, OpenCode, Antigravity, Codex, Copilot, Gemini, Cursor), so an agent can
-  build your project's `.ipa` / `.deb` and install it on the phone.
-- SSH password stored in Windows Credential Manager, never in config files.
+- **Setup Doctor** — verifies every component (WSL2 distro, Theos, `clang`/`ld64`/`ldid`, iPhoneOS SDKs, .NET 9, Godot iOS export templates, `uv`, Godot editor, Apple Mobile Device service, and `plumesign`) and fixes missing pieces in one click. Can create a dedicated `GodotPod` WSL distro from the official Debian 12 image (`wsl --import`, no Microsoft Store).
+- **Projects** — add any Godot 4 project (**C#** or **GDScript**), surface iOS build blockers (missing main scene, ETC2/ASTC texture import off, missing iOS export preset), and fix them safely in place with `.bak` backups. Configure bundle ID, version, auto-incrementing build number, renderer, PNG/SVG app icon, install method, and debug logging per project.
+- **8-Stage Build Pipeline** — `Export PCK → Sync → C# AOT → Link → Assemble → Sign → Package → Install` (GDScript projects automatically skip Sync and C# AOT) with per-stage timing, live searchable logs, **Fast rebuild** (reuse previous NativeAOT dylib for asset-only edits), and one-click **Build & Run**. The optional Godot editor add-on adds **iPhone** and **Push** buttons to the editor toolbar plus a build log/device-status panel; **Push** replaces only the `.pck` for scene, GDScript, and asset changes (C# changes require Build & Run).
+- **Device & Live Telemetry** — detects iPhone model, iOS version, jailbreak layout (rootless/rootful), and TrollStore over USB (`usbmuxd`, no `iproxy`) or SSH; install, launch, kill, uninstall, and watch live memory and CPU sparklines.
+- **Diagnostics** — stream live Godot logs from the device and pull + symbolicate `.ips` crash reports and stackshots against your exact unstripped binary and C# NativeAOT dylib.
+- **Coding Agents (MCP, Skill & CLI)** — one click registers the `godotpod` MCP server and skill with coding-agent CLIs found on your PC (`omp`, Claude Code, OpenCode, Antigravity, Codex, Copilot, Gemini, Cursor) so agents can inspect projects, build `.ipa`/`.deb` packages, and deploy builds.
+- **Credential Safety** — SSH passwords live in Windows Credential Manager (never in config files), and Apple ID sideload sessions are owned exclusively by `plumesign`.
 
-| Setup Doctor | Device |
-| --- | --- |
-| ![Setup](docs/screenshots/setup.png) | ![Device](docs/screenshots/device.png) |
+| Setup Doctor | Projects |
+| :---: | :---: |
+| ![Setup Doctor](docs/screenshots/setup.png) | ![Projects](docs/screenshots/projects.png) |
+| **Device & Live Stats** | **Diagnostics & Symbolication** |
+| ![Device](docs/screenshots/device.png) | ![Diagnostics](docs/screenshots/diagnostics.png) |
+
+---
 
 ## Requirements
 
-- **Windows 11** with **WSL2** (`wsl --install` once, if you have never used WSL).
-- **Godot 4.x .NET** editor for Windows (e.g. `winget install GodotEngine.GodotEngine.Mono`). It builds both
-  C# and GDScript projects; the iOS export templates for the same Godot version are downloaded during setup.
-- [**uv**](https://docs.astral.sh/uv/) (`winget install astral-sh.uv`) — runs the device helper.
-- **Apple Devices** (Microsoft Store) or **iTunes**, which provide the Apple Mobile Device service (usbmuxd).
-- An iPhone with an **A11 chip or newer** that is either
+- **Windows 11** with **WSL2** (`wsl --install` once if you have never used WSL).
+- **Godot 4.x .NET** editor for Windows (e.g. `winget install GodotEngine.GodotEngine.Mono`). Builds both C# and GDScript projects; matching iOS export templates are installed during Setup.
+- [**uv**](https://docs.astral.sh/uv/) (`winget install astral-sh.uv`) — runs the Python USB/SSH device helper.
+- **Apple Devices** (Microsoft Store) or **iTunes** — provides the Apple Mobile Device service (`usbmuxd`).
+- An iPhone with an **A11 chip or newer** that is either:
   - **jailbroken** (rootless or rootful) with OpenSSH installed — installs a `.deb`,
   - running **TrollStore** — installs an `.ipa`, or
   - **not jailbroken** — sideloads an `.ipa` signed with a free Apple ID (see below).
 
-  Or choose *Export .ipa only* and install it however you like.
-- Several GB of free disk space inside WSL for SDKs, .NET and the toolchain.
+  Or choose **Export .ipa only** to build packages without connecting a device.
+- Several GB of free disk space inside WSL for SDKs, .NET, and the iOS toolchain.
 
-## Quick start
+---
 
-1. Download the installer from the [Releases](../../releases) page and run it.
-2. **Setup** → pick a WSL distro (or *Create a dedicated GodotPod distro*), then **Fix all**. The first run
-   downloads the toolchain, SDKs, .NET 9 and the Godot iOS templates; it takes a while.
-3. Click **Detect** next to *Godot editor* so GodotPod finds your Godot .NET install.
-4. **Settings** → set the iPhone's root SSH password (default `alpine`) and keep the transport on *USB*.
-5. **Projects** → **Add project**, pick your project folder, apply the suggested fixes and set a bundle id.
-6. Plug in the iPhone, unlock it and trust the computer. **Build** → **Build & Run**.
+## Quick Start
 
-## How it works
+1. Download the Windows installer from [Releases](../../releases) and run it.
+2. **Setup** → pick a WSL distro (or click **Create a dedicated GodotPod distro**), then click **Fix all**. The first run downloads the toolchain, iPhoneOS SDKs, .NET 9, and Godot iOS export templates.
+3. Click **Detect** next to **Godot editor** to link your Godot .NET installation.
+4. **Settings** → set your iPhone's root SSH password (default `alpine`, jailbroken devices) or sign in with an Apple ID for free sideloading.
+5. **Projects** → **Add project**, pick the folder containing `project.godot`, apply any suggested fixes, and set a bundle ID.
+6. Plug in your iPhone, unlock it, and tap **Trust**. Go to **Build** → **Build & Run**.
+7. **Projects** → **Godot editor plugin** → reopen the project in Godot. The GodotPod toolbar adds **iPhone** (full build, install and launch) and **Push** (quick `.pck` update and relaunch). Push works after the app has been installed once; it does not include C# code changes. Set the project's install method to SSH `.deb` or TrollStore `.ipa` for **iPhone**.
+
+---
+
+## How It Works
 
 ```mermaid
 flowchart LR
   subgraph Windows
-    A[Godot .NET editor<br/>--headless --export-pack] -->|game.pck| B
-    G[GodotPod app<br/>Tauri + React] -.drives.-> A
+    A[Godot 4 Editor<br/>--headless --export-pack] -->|game.pck| B
+    G[GodotPod App<br/>Tauri 2 + React] -.drives.-> A
     G -.drives.-> B
     G -.drives.-> H
-    H[device.py<br/>usbmuxd → SSH]
+    H[device.py / plumesign<br/>usbmuxd → SSH or Sideload]
   end
-  subgraph WSL2[WSL2 distro]
+  subgraph WSL2[WSL2 Distro]
     B[rsync project] --> C[dotnet publish<br/>NativeAOT ios-arm64<br/>game.dylib]
     C --> D[clang + ld64<br/>libgodot.a + MoltenVK<br/>iPhoneOS SDK]
     D --> E[Assemble .app<br/>Info.plist, pck, dylib, icon]
@@ -88,50 +89,40 @@ flowchart LR
     F --> P[.deb / .ipa]
   end
   P --> H
-  H -->|dpkg -i / trollstorehelper| I[(iPhone)]
+  H -->|dpkg -i / trollstorehelper / plumesign| I[(iPhone)]
 ```
 
-- **Pipeline scripts** live in [`pipeline/`](pipeline) and are bundled with the app. They print
-  human-readable log lines plus machine events (`@@{"type":"stage",...}`) that the UI turns into the stepper,
-  progress bars, artifacts and device info. You can run them by hand from a WSL shell as well.
-- The game launches with `--rendering-method mobile --rendering-driver metal` by default: Forward+ shaders do not
-  compile on A11 GPUs, while the Mobile renderer on Metal works well.
-- The app is signed with platform entitlements (no container, skip library validation, GPU user clients) so the
-  uncontained app can open the GPU on a jailbroken device.
-- GodotPod edits your project only when you ask it to (adding the *GodotPod iOS* export preset and enabling
-  ETC2/ASTC import) and writes `export_presets.cfg.bak` / `project.godot.bak` first.
+- **Pipeline scripts** live in [`pipeline/`](pipeline) and are bundled with the app. They emit human-readable logs alongside machine events (`@@{"type":"stage",...}`) that drive the stepper, progress bars, artifacts, and device status. Every script can also be run directly from WSL.
+- Games launch with `--rendering-method mobile --rendering-driver metal` by default: Forward+ shaders fail on A11 GPUs, whereas Mobile on Metal runs reliably.
+- Jailbreak builds are signed with platform entitlements (no container, skip library validation, GPU user clients) so uncontained apps can access Metal on jailbroken devices.
+- GodotPod only edits your project when asked (adding the *GodotPod iOS* preset or enabling ETC2/ASTC) and writes `export_presets.cfg.bak` / `project.godot.bak` first.
 
-## No jailbreak? Sideload with a free Apple ID
+---
 
-Pick **Sideload · free Apple ID** as the install method of a project. GodotPod then builds with the
-`sideload` signing profile (no jailbreak-only entitlements) and installs the `.ipa` over USB with
-[plumesign](https://github.com/claration/impactor), the command-line tool of Impactor (MIT).
+## No Jailbreak? Sideload with a Free Apple ID
 
-1. **Setup** → *Windows* → **plumesign** → **Install** downloads a pinned plumesign release into the app's data folder.
-2. **Settings** → **Apple ID** → **Sign in**. Enter your Apple ID, password and the two-factor code.
-   The login is handled by plumesign, which keeps the session; **GodotPod never stores your Apple ID password or tokens**.
-   Using a secondary Apple ID is fine.
-3. **Build & Install**. After the first install on iOS 16 or newer, turn on **Settings → Privacy & Security →
-   Developer Mode** and restart the iPhone. If iOS reports an untrusted developer, trust your Apple ID under
-   **Settings → General → VPN & Device Management**.
+Choose **Sideload · free Apple ID** as the project's install method. GodotPod switches to the `sideload` signing profile (public entitlements only) and installs the `.ipa` over USB using [plumesign](https://github.com/claration/impactor) (Impactor's MIT CLI).
 
-Limits of free Apple IDs (set by Apple): apps stop launching after **7 days** (build or install again to renew),
-at most **3 sideloaded apps** per device, and a limited number of new app IDs per week. Without SSH, GodotPod
-can install but cannot launch or kill the app, show live stats, stream logs or pull crash reports.
+1. **Setup** → *Windows* → **plumesign** → **Install** downloads a pinned `plumesign` binary into GodotPod's app data folder.
+2. **Settings** → **Apple ID** → **Sign in** with your Apple ID, password, and 2FA code. `plumesign` owns the session directly — **GodotPod never stores your Apple ID password or tokens**. A secondary Apple ID works fine.
+3. **Build & Install**. After the first install on iOS 16+, enable **Settings → Privacy & Security → Developer Mode** and reboot the iPhone. If iOS reports an untrusted developer, trust your Apple ID under **Settings → General → VPN & Device Management**.
 
+Apple's free-tier limits apply: signatures expire after **7 days** (rebuild or reinstall to renew), max **3 sideloaded apps** per device, and a weekly cap on new App IDs. Without SSH, GodotPod can install builds but cannot launch/kill the app, poll live stats, stream logs, or pull crash reports.
+
+| Apple ID Sign-In | Sideload on a Non-Jailbroken iPhone |
+| :---: | :---: |
 | ![Apple ID login](docs/screenshots/apple-id-login.png) | ![Sideload on a non-jailbroken iPhone](docs/screenshots/device-sideload.png) |
-| --- | --- |
 
-## Coding agents (MCP, skill and CLI)
+---
 
-**Settings → AI agents → Connect all** adds GodotPod to every agent CLI found on the PC. Each one gets:
+## Coding Agents (MCP, Skill & CLI)
 
-- an MCP server entry running `GodotPod.exe mcp` (stdio), with the tools `godotpod_status`,
-  `godotpod_inspect_project`, `godotpod_build`, `godotpod_build_status` and `godotpod_cancel_build`.
-  A build returns within `wait_seconds` and is then polled, so long C# builds never hit a tool timeout;
-- the `godotpod` skill ([skills/godotpod/SKILL.md](skills/godotpod/SKILL.md)), which tells the agent when and how to use them.
+**Settings → AI agents → Connect all** registers GodotPod with every supported agent CLI detected on your PC:
 
-| Agent | MCP config | Skill |
+- an MCP stdio server (`GodotPod.exe mcp`) exposing `godotpod_status`, `godotpod_inspect_project`, `godotpod_build`, `godotpod_build_status`, and `godotpod_cancel_build` (long builds return within `wait_seconds` and poll cleanly without hitting client timeouts);
+- the `godotpod` skill ([skills/godotpod/SKILL.md](skills/godotpod/SKILL.md)) guiding agents through project checks and builds.
+
+| Agent | MCP Config | Skill Path |
 | --- | --- | --- |
 | omp | `~/.omp/agent/mcp.json` | `~/.omp/agent/skills/godotpod` |
 | Claude Code | `~/.claude.json` | `~/.claude/skills/godotpod` |
@@ -143,57 +134,53 @@ can install but cannot launch or kill the app, show live stats, stream logs or p
 | Gemini CLI | `~/.gemini/settings.json` | `~/.gemini/skills/godotpod` |
 | Cursor CLI | `~/.cursor/mcp.json` | `~/.cursor/skills/godotpod` |
 
-The original config file is kept once as `<file>.godotpod-backup`. Builds use the project's settings
-from the Projects screen (or defaults) and need a finished Setup; Apple ID sideload installs stay in
-the app because sign-in and 2FA are interactive. The same is available from a terminal:
+The original config file is backed up once as `<file>.godotpod-backup`. Headless CLI usage:
 
 ```powershell
-GodotPod.exe agents list                 # detected agents and their connection state
-GodotPod.exe agents install [omp claude] # all detected agents when no id is given
+GodotPod.exe agents list                 # detected agents and connection state
+GodotPod.exe agents install [omp claude] # all detected agents when omitted
 GodotPod.exe build C:\path\to\game --install none --json | Out-String
 ```
 
+---
+
 ## Limitations
 
-- **No App Store / TestFlight.** Jailbreak builds are fake-signed with `ldid`; sideload builds use a free
-  development certificate and expire after 7 days.
-- **A11 or newer, Metal only.** Older devices and the OpenGL path are not supported or tested.
-- **C# via NativeAOT.** Libraries that need runtime code generation (`System.Reflection.Emit`, some serializers)
-  do not work; prefer source generators. GDScript-only projects are not supported.
-- **Godot versions** must match between the Windows editor and the iOS template set up in WSL.
-- Windows only for now (the pipeline itself is plain bash and could run on any Linux).
+- **No App Store / TestFlight.** Jailbreak builds are ad-hoc signed with `ldid`; free Apple ID sideloads expire after 7 days.
+- **A11 or newer, Metal only.** Older chips and the OpenGL ES path are untested.
+- **C# via NativeAOT.** Libraries requiring runtime code generation (`System.Reflection.Emit`, some reflection-heavy serializers) do not work on iOS — prefer source generators. GDScript-only projects skip NativeAOT and build directly.
+- **Matching Godot versions.** Your Windows Godot editor version must match the iOS export template version installed in WSL.
+- **Windows desktop app** (the underlying [`pipeline/`](pipeline) scripts are plain Bash and portable to Linux).
+
+---
 
 ## Legal
 
-GodotPod contains no Apple software and no Godot export templates. During setup, the scripts download
-the iPhoneOS SDKs, the Theos toolchain, the .NET SDK and the official Godot export templates from their
-public sources onto **your** machine; you are responsible for complying with their licenses.
-GodotPod is not affiliated with, endorsed by or sponsored by Apple Inc. or the Godot Engine project.
-"iPhone" and "iOS" are trademarks of Apple Inc.; "Godot" is a trademark of the Godot Foundation.
-Only install software on devices you own.
+GodotPod contains no Apple software and no Godot export templates. During setup, the scripts download the iPhoneOS SDKs, Theos toolchain, .NET SDK, and official Godot export templates from their public sources onto **your** machine; you are responsible for complying with their respective licenses.
+GodotPod is not affiliated with, endorsed by, or sponsored by Apple Inc. or the Godot Engine project. "iPhone" and "iOS" are trademarks of Apple Inc.; "Godot" is a trademark of the Godot Foundation. Only install software on devices you own.
+
+---
 
 ## Development
 
 ```bash
 npm install
-npm run dev          # UI in the browser with a built-in mock backend (no Tauri needed)
-npm run tauri dev    # the real desktop app
-npm run tauri build  # installers in src-tauri/target/release/bundle/
+npm run dev          # UI in the browser with built-in mock backend (no Tauri needed)
+npm run tauri dev    # real desktop app
+npm run tauri build  # Windows NSIS/MSI installers in src-tauri/target/release/bundle/
 ```
 
-- `src/` — React UI. `src/lib/pipeline.ts` builds every command and parses `@@` events;
-  `src/lib/mock.ts` replays realistic pipeline output when the UI runs outside Tauri.
-- `src-tauri/` — Rust backend: process runner with live streaming and tree-kill, config, Credential Manager
-  secrets, Godot project inspection and preset edits.
-- `pipeline/` — bash scripts for WSL and the Python device helper.
+- `src/` — React 19 UI. `src/lib/pipeline.ts` builds commands and parses `@@` events; `src/lib/mock.ts` replays realistic pipeline runs outside Tauri.
+- `src-tauri/` — Rust backend: streaming child-process runner, config, Credential Manager secrets, Godot project inspection/edits, headless CLI builder, MCP server, and agent integrator.
+- `pipeline/` — WSL Bash scripts, Obj-C++/plist templates, and `device.py` USB/SSH helper.
 
 ## Contributing
 
-Issues and pull requests are welcome. Please:
+Issues and PRs are welcome! Please:
 
-- Keep pipeline scripts idempotent and keep emitting the `@@` events the UI relies on.
-- Never commit Apple SDKs, Godot templates, signing material or personal paths.
-- Run `npm run build` and `cargo check` (in `src-tauri/`) before opening a PR, and describe how you tested on a device.
+- Keep pipeline scripts idempotent and preserve the `@@` JSON event protocol.
+- Never commit Apple SDKs, Godot templates, signing certificates, or personal paths.
+- Run `npm run build` and `cargo check` (in `src-tauri/`) before opening a PR, and note how you tested on a device.
 
 ## License
 

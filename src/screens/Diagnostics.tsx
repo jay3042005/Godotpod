@@ -55,8 +55,8 @@ async function symbolicate(ctx: Ctx, crash: CrashEvent, binary: string) {
     report.set({ name, busy: false, lines: await rawLines(local), local, error: "Build the project once so GodotPod knows the unstripped binary needed to symbolicate. Showing the raw report." });
     return;
   }
-  // The linked executable and the NativeAOT dylib (copied next to it, unsigned) both carry symbols.
-  const args = ["symbolicate", local, "--distro", ctx.cfg.distro, "--binary", binary, "--binary", `${binary}.dylib`];
+  // device.py automatically checks the sibling <binary>.dylib for C# builds when present.
+  const args = ["symbolicate", local, "--distro", ctx.cfg.distro, "--binary", binary];
   const lines: string[] = [];
   const sym = await runCollect(deviceTask(ctx, args), (l) => {
     if (l.event || l.stream === "stderr") return;
@@ -92,7 +92,7 @@ export function DiagnosticsScreen() {
             <ScrollText size={15} /> Godot log {t.handle && <Chip tone="ok" dot>live</Chip>}
           </span>
         }
-        subtitle={remote ? <span className="mono">{remote}</span> : "Add a C# project first."}
+        subtitle={remote ? <span className="mono">{remote}</span> : "Add a Godot project first."}
         actions={
           t.handle ? (
             <Button size="sm" variant="danger" icon={<Square size={12} />} onClick={() => t.handle?.cancel()}>

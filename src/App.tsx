@@ -23,14 +23,29 @@ import { DeviceScreen } from "./screens/Device";
 import { DiagnosticsScreen } from "./screens/Diagnostics";
 import { SettingsScreen } from "./screens/Settings";
 
-const NAV: { id: Screen; label: string; icon: typeof Hammer }[] = [
-  { id: "setup", label: "Setup", icon: Stethoscope },
-  { id: "projects", label: "Projects", icon: FolderKanban },
-  { id: "build", label: "Build", icon: Hammer },
-  { id: "device", label: "Device", icon: Smartphone },
-  { id: "diagnostics", label: "Diagnostics", icon: Activity },
-  { id: "settings", label: "Settings", icon: SettingsIcon },
+const NAV_GROUPS: { label: string; items: { id: Screen; label: string; icon: typeof Hammer }[] }[] = [
+  {
+    label: "Workflow",
+    items: [
+      { id: "setup", label: "Setup", icon: Stethoscope },
+      { id: "projects", label: "Projects", icon: FolderKanban },
+      { id: "build", label: "Build", icon: Hammer },
+    ],
+  },
+  {
+    label: "Device",
+    items: [
+      { id: "device", label: "Device", icon: Smartphone },
+      { id: "diagnostics", label: "Diagnostics", icon: Activity },
+    ],
+  },
+  {
+    label: "System",
+    items: [{ id: "settings", label: "Settings", icon: SettingsIcon }],
+  },
 ];
+
+const cleanCapture = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("clean");
 
 function Sidebar() {
   const { screen, setScreen, build, doctor, device } = useStore();
@@ -43,24 +58,32 @@ function Sidebar() {
   return (
     <nav className="sidebar">
       <div className="brand">
-        <img src="/icon.svg" alt="" width={26} height={26} />
+        <img src="/icon.svg" alt="" width={30} height={30} />
         <div>
           <strong>GodotPod</strong>
-          <span>Godot C# → iOS</span>
+          <span>Godot 4 → iOS</span>
         </div>
       </div>
       <div className="nav">
-        {NAV.map(({ id, label, icon: Icon }) => (
-          <button key={id} className={`nav-item ${screen === id ? "active" : ""}`} onClick={() => setScreen(id)}>
-            <Icon size={16} />
-            <span>{label}</span>
-            {badge[id]}
-          </button>
+        {NAV_GROUPS.map((group) => (
+          <div key={group.label} className="nav-group">
+            <span className="nav-group-label">{group.label}</span>
+            {group.items.map(({ id, label, icon: Icon }) => (
+              <button key={id} className={`nav-item ${screen === id ? "active" : ""}`} onClick={() => setScreen(id)}>
+                <Icon size={16} />
+                <span>{label}</span>
+                {badge[id]}
+              </button>
+            ))}
+          </div>
         ))}
       </div>
       <div className="sidebar-foot">
-        {!isTauri && <Chip tone="warn">Browser preview · mock data</Chip>}
-        <span className="muted small">v0.1.0 · MIT</span>
+        {!isTauri && !cleanCapture && <Chip tone="warn">Browser preview · mock data</Chip>}
+        <div className="sidebar-meta">
+          <span className="mono">v0.1.0</span>
+          <span>MIT</span>
+        </div>
       </div>
     </nav>
   );

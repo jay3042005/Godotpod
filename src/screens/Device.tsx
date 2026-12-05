@@ -28,16 +28,29 @@ async function runAction(ctx: Ctx, label: string, args: string[]) {
   return code === 0;
 }
 
-function Sparkline({ values, min = 0, max, color }: { values: number[]; min?: number; max: number; color: string }) {
+function Sparkline({ id, values, min = 0, max, color }: { id: string; values: number[]; min?: number; max: number; color: string }) {
   if (values.length < 2) return <svg className="spark" />;
   const w = 240;
-  const h = 44;
+  const h = 48;
   const span = max - min || 1;
-  const pts = values.map((v, i) => `${(i / (values.length - 1)) * w},${h - ((v - min) / span) * (h - 4) - 2}`).join(" ");
+  const coords = values.map((v, i) => [
+    (i / (values.length - 1)) * (w - 6) + 2,
+    h - ((v - min) / span) * (h - 10) - 5,
+  ] as const);
+  const pts = coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const [lx, ly] = coords[coords.length - 1];
+  const grad = `spark-grad-${id}`;
   return (
     <svg className="spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
-      <polyline points={`0,${h} ${pts} ${w},${h}`} fill={color} fillOpacity="0.12" stroke="none" />
-      <polyline points={pts} fill="none" stroke={color} strokeWidth="1.6" />
+      <defs>
+        <linearGradient id={grad} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.32" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <polygon points={`2,${h} ${pts} ${lx.toFixed(1)},${h}`} fill={`url(#${grad})`} />
+      <polyline points={pts} fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={lx} cy={ly} r="2.8" fill={color} />
     </svg>
   );
 }
@@ -57,8 +70,14 @@ export function DeviceScreen() {
     setAccent(getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#6aa8ff");
   }, [cfg.accent]);
 
+  const info = device.info;
+  const dev = device.devices[0];
+  const connected = device.status === "connected";
+  // usbmux sees the phone but SSH `info` failed: treat it as not jailbroken (sideload only).
+  const ssh = connected && !!info;
+
   useEffect(() => {
-    if (!st.polling || !procName) return;
+    if (!st.polling || !procName || !ssh) return;
     let stop = false;
     const tick = async () => {
       const r = await runCollect(deviceTask(ctxRef.current, ["ps", procName]));
@@ -76,17 +95,12 @@ export function DeviceScreen() {
       stop = true;
       clearTimeout(timer);
     };
-  }, [st.polling, procName]);
+  }, [st.polling, procName, ssh]);
 
-  const info = device.info;
-  const dev = device.devices[0];
   const sideload = project?.install === "sideload";
   const art = sideload
     ? project?.artifacts.find((a) => a.kind === "ipa" && a.profile === "sideload") ?? project?.artifacts.find((a) => a.kind === "ipa")
     : project?.artifacts.find((a) => a.kind === (project.install === "ssh_deb" ? "deb" : "ipa")) ?? project?.artifacts[0];
-  const connected = device.status === "connected";
-  // usbmux sees the phone but SSH `info` failed: treat it as not jailbroken (sideload only).
-  const ssh = connected && !!info;
   const needsSsh = ssh ? undefined : connected ? "Needs SSH — only available on a jailbroken iPhone" : "Connect an iPhone first";
   const installSideload = async () => {
     if (!art) return;
@@ -118,7 +132,9 @@ export function DeviceScreen() {
             <div className="device-card">
               <div className="device-hero">
                 <div className="device-art">
-                  <Smartphone size={34} strokeWidth={1.4} />
+                  <span className="device-island" />
+                  <Smartphone size={26} strokeWidth={1.5} />
+                  <span className="device-home" />
                 </div>
                 <div>
                   <h2>{modelName(info?.model)}</h2>
@@ -264,13 +280,13 @@ export function DeviceScreen() {
                   </div>
                 </div>
                 <div className="sparks">
-                  <div>
+                  <div className="spark-box">
                     <span className="muted small">Memory (MB)</span>
-                    <Sparkline values={rss} min={Math.min(...rss) * 0.9} max={Math.max(...rss) * 1.05} color={accent} />
+                    <Sparkline id="mem" values={rss} min={Math.min(...rss) * 0.9} max={Math.max(...rss) * 1.05} color={accent} />
                   </div>
-                  <div>
+                  <div className="spark-box">
                     <span className="muted small">CPU (%)</span>
-                    <Sparkline values={cpu} max={Math.max(100, ...cpu)} color="#2fd4a7" />
+                    <Sparkline id="cpu" values={cpu} max={Math.max(100, ...cpu)} color="#36d399" />
                   </div>
                 </div>
               </div>

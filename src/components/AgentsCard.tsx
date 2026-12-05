@@ -57,7 +57,7 @@ export function AgentsCard() {
           {shown.map((a) => {
             const connected = a.mcpInstalled && a.skillInstalled;
             return (
-              <div key={a.id} className="row gap-s">
+              <div key={a.id} className="agent-row">
                 <Bot size={15} className="muted" />
                 <div className="grow min0">
                   <div>{a.name}</div>

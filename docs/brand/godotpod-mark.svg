@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">GodotPod mark</title>
+  <path fill="#5da0ff" fill-rule="evenodd" d="
+    M 44 108
+    A 84 84 0 0 1 212 108
+    L 212 134
+    C 212 172 192 194 166 194
+    L 90 194
+    C 64 194 44 172 44 134
+    Z
+    M 104 81.86
+    A 8 8 0 0 1 116 74.93
+    L 161.28 101.07
+    A 8 8 0 0 1 161.28 114.93
+    L 116 141.07
+    A 8 8 0 0 1 104 134.14
+    Z"/>
+  <rect x="76" y="212" width="104" height="20" rx="10" fill="#5da0ff"/>
+</svg>

@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Build Godot 4 C# games for iOS on Windows (via WSL2) and install them on a jailbroken iPhone.",
+  "description": "Build Godot 4 games (C# or GDScript) for iOS on Windows via WSL2 and install them on an iPhone.",
   "license": "MIT",
   "scripts": {
     "dev": "vite",
