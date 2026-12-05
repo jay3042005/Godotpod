@@ -260,6 +260,9 @@ fwplist=${fwplist//@VERSION@/$VERSION}
 fwplist=${fwplist//@BUILD@/$BUILD_NUM}
 printf '%s\n' "$fwplist" >"$FW/Info.plist"
 cp "$PCK" "$APP/$NAME.pck"
+# NativeAOT on iOS loads ICU from [NSBundle mainBundle] icudt.dat at the first culture lookup and
+# crashes (strdup(NULL) in GlobalizationNative_GetICUDataPathFallback) if it is missing.
+for dat in "$AOT"/*.dat; do [ ! -f "$dat" ] || cp "$dat" "$APP/"; done
 [ ! -f "$TPL/PrivacyInfo.xcprivacy" ] || cp "$TPL/PrivacyInfo.xcprivacy" "$APP/"
 
 # The icon is cosmetic: any problem with it is a warning and the app keeps iOS's placeholder icon.
