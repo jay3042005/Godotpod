@@ -87,9 +87,10 @@ do_base_tools() {
 	[ -n "$icu" ] || bad "no libicu package found in apt (needed by .NET)"
 	$sudo apt-get install -y -q --no-install-recommends "${APT_PKGS[@]}" "$icu" || bad "apt-get install failed"
 	ev_progress base_tools 80
-	# Optional: lets build-ios.sh resize the app icon; builds still work without it.
-	$sudo apt-get install -y -q --no-install-recommends imagemagick ||
-		log "note: imagemagick not installed; app icons will be copied without resizing"
+	# Optional: lets build-ios.sh resize the app icon (and rasterize Godot's default icon.svg);
+	# builds still work without them.
+	$sudo apt-get install -y -q --no-install-recommends imagemagick librsvg2-bin ||
+		log "note: imagemagick/librsvg2-bin not installed; app icons may be skipped or unresized"
 }
 
 # ---------------------------------------------------------------- theos

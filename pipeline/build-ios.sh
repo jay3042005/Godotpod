@@ -262,17 +262,45 @@ printf '%s\n' "$fwplist" >"$FW/Info.plist"
 cp "$PCK" "$APP/$NAME.pck"
 [ ! -f "$TPL/PrivacyInfo.xcprivacy" ] || cp "$TPL/PrivacyInfo.xcprivacy" "$APP/"
 
+# The icon is cosmetic: any problem with it is a warning and the app keeps iOS's placeholder icon.
+icon_src=""
 if [ -n "$ICON" ]; then
 	resizer=""
 	if command -v magick >/dev/null 2>&1; then resizer=magick
 	elif command -v convert >/dev/null 2>&1; then resizer=convert; fi
-	[ -n "$resizer" ] || log "note: no ImageMagick in this distro; copying the icon unresized for every size"
+	case "${ICON,,}" in
+	*.svg)
+		# Godot projects default to icon.svg. ImageMagick reads SVG only through a delegate (rsvg-convert),
+		# so rasterize it ourselves: librsvg first, then ImageMagick's built-in MSVG renderer.
+		mkdir -p "$WORK"
+		icon_src="$WORK/icon-1024.png"
+		rm -f "$icon_src"
+		if command -v rsvg-convert >/dev/null 2>&1; then
+			rsvg-convert -w 1024 -h 1024 -o "$icon_src" "$ICON" 2>/dev/null || rm -f "$icon_src"
+		fi
+		if [ ! -s "$icon_src" ] && [ -n "$resizer" ]; then
+			"$resizer" -background none -density 384 "MSVG:$ICON" -resize '1024x1024!' "PNG32:$icon_src" 2>/dev/null ||
+				rm -f "$icon_src"
+		fi
+		if [ ! -s "$icon_src" ]; then
+			log "warning: could not rasterize $ICON (setup step base_tools installs librsvg2-bin); building without an app icon" >&2
+			icon_src=""
+		fi
+		;;
+	*) icon_src=$ICON ;;
+	esac
+	[ -n "$resizer" ] || [ -z "$icon_src" ] ||
+		log "note: no ImageMagick in this distro; copying the icon unresized for every size"
+fi
+if [ -n "$icon_src" ]; then
 	for spec in AppIcon60x60@2x:120 AppIcon60x60@3x:180 AppIcon76x76@2x:152 AppIcon83.5x83.5@2x:167; do
 		file=${spec%%:*} px=${spec##*:}
-		if [ -n "$resizer" ]; then
-			"$resizer" "$ICON" -resize "${px}x${px}!" "PNG32:$APP/$file.png" || fail "resizing $ICON failed"
-		else
-			cp "$ICON" "$APP/$file.png"
+		if [ -z "$resizer" ]; then
+			cp "$icon_src" "$APP/$file.png"
+		elif ! "$resizer" "$icon_src" -resize "${px}x${px}!" "PNG32:$APP/$file.png"; then
+			log "warning: resizing $ICON failed; building without an app icon" >&2
+			rm -f "$APP"/AppIcon*.png
+			break
 		fi
 	done
 fi
