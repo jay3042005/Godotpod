@@ -52,6 +52,7 @@ fi
 missing=()
 for b in "${TOOLCHAIN_BINS[@]}"; do [ -x "$TC_BIN/$b" ] || missing+=("$b"); done
 for l in "${SWIFT_COMPAT_LIBS[@]}"; do [ -f "$SWIFT_COMPAT_DIR/$l" ] || missing+=("swift-5.8/$l"); done
+[ -f "$CLANG_RT_IOS" ] || missing+=("swift-5.8/libclang_rt.ios.a")
 if [ ${#missing[@]} -gt 0 ]; then
 	check toolchain 1 "missing in $THEOS_DIR/toolchain: ${missing[*]}"
 elif ! clang_v=$("$TC_BIN/clang" --version 2>&1 | head -n1) || [ -z "$clang_v" ]; then

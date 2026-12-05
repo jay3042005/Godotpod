@@ -114,6 +114,7 @@ toolchain_bins_ok() {
 swift_compat_ok() {
 	local l
 	for l in "${SWIFT_COMPAT_LIBS[@]}"; do [ -f "$SWIFT_COMPAT_DIR/$l" ] || return 1; done
+	[ -f "$CLANG_RT_IOS" ]
 }
 done_toolchain() { toolchain_bins_ok && swift_compat_ok; }
 do_toolchain() {
@@ -130,11 +131,16 @@ do_toolchain() {
 	if ! swift_compat_ok; then
 		local f="$GP_CACHE/swift-5.8-ubuntu20.04.tar.xz"
 		download "$SWIFT_TOOLCHAIN_URL" "$f" toolchain 40 95 || bad "swift toolchain download failed"
-		log "extract Swift compatibility libraries"
-		mkdir -p "$SWIFT_COMPAT_DIR"
+		log "extract Swift compatibility libraries and compiler-rt"
 		# The archive's root is linux/: extracting it whole would overwrite the clang-11 toolchain.
-		tar -xJf "$f" -C "$SWIFT_COMPAT_DIR" --strip-components=5 --wildcards 'linux/iphone/lib/swift/iphoneos/libswiftCompatibility*' ||
-			bad "could not extract libswiftCompatibility*.a"
+		local x="$GP_CACHE/swift-extract"
+		rm -rf "$x" && mkdir -p "$x" "$SWIFT_COMPAT_DIR" "$(dirname "$CLANG_RT_IOS")"
+		tar -xJf "$f" -C "$x" --wildcards 'linux/iphone/lib/swift/iphoneos/libswiftCompatibility*' \
+			'linux/iphone/lib/clang/*/lib/darwin/libclang_rt.ios.a' ||
+			bad "could not extract libswiftCompatibility*.a / libclang_rt.ios.a"
+		mv "$x"/linux/iphone/lib/swift/iphoneos/libswiftCompatibility* "$SWIFT_COMPAT_DIR/"
+		mv "$x"/linux/iphone/lib/clang/*/lib/darwin/libclang_rt.ios.a "$CLANG_RT_IOS"
+		rm -rf "$x"
 		rm -f "$f"
 	fi
 }

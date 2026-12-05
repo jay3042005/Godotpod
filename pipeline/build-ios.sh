@@ -84,6 +84,7 @@ OUT=$(cd "$OUT" && pwd)
 for b in "${TOOLCHAIN_BINS[@]}" install_name_tool; do [ -x "$TC_BIN/$b" ] || die "toolchain missing $TC_BIN/$b (setup step: toolchain)"; done
 sdk_ok "$SDK_HEADERS" || die "missing $SDK_HEADERS (setup step: sdk_headers)"
 for l in "${SWIFT_COMPAT_LIBS[@]}"; do [ -f "$SWIFT_COMPAT_DIR/$l" ] || die "toolchain missing $SWIFT_COMPAT_DIR/$l (setup step: toolchain)"; done
+[ -f "$CLANG_RT_IOS" ] || die "toolchain missing $CLANG_RT_IOS (setup step: toolchain)"
 sdk_ok "$SDK_LINK" || die "missing $SDK_LINK (setup step: sdk_link)"
 TPL=$(find_template_dir "$GODOT_VERSION") || die "no iOS export template for Godot $GODOT_VERSION (setup step: godot_templates)"
 if [ $SKIP_AOT = 0 ]; then
@@ -158,11 +159,62 @@ else
 	else
 		rm -rf "$AOT" "$PROJ/.godot/mono/temp"
 	fi
+	# A project NuGet.Config written on another machine may list local feeds that don't exist here
+	# (e.g. Godot's Linux /usr/lib/godot-mono/.../nupkgs); NuGet fails the restore on those (NU1301).
+	# Restore from a copy without them; the user's file is never modified.
+	restore_cfg=()
+	nuget_cfg=$(find "$PROJ" -maxdepth 1 -iname nuget.config -print -quit)
+	if [ -n "$nuget_cfg" ]; then
+		mkdir -p "$WORK"
+		in_sources=0
+		while IFS= read -r line || [ -n "$line" ]; do
+			case "$line" in *"<packageSources"*) in_sources=1 ;; esac
+			if [ $in_sources = 1 ] && [[ $line =~ \<add[[:space:]].*value=\"([^\"]*)\" ]]; then
+				src=${BASH_REMATCH[1]}
+				case "$src" in
+				http://* | https://*) ;;
+				*)
+					[[ $src = /* ]] || src="$PROJ/${src//\\//}"
+					if [ ! -d "$src" ]; then
+						log "warning: ignoring missing NuGet source ${BASH_REMATCH[1]} from $(basename "$nuget_cfg")" >&2
+						continue
+					fi
+					;;
+				esac
+			fi
+			case "$line" in *"</packageSources>"*) in_sources=0 ;; esac
+			printf '%s\n' "$line"
+		done <"$nuget_cfg" >"$WORK/NuGet.Config"
+		restore_cfg=(-p:RestoreConfigFile="$WORK/NuGet.Config")
+	fi
+	# net8's ILCompiler links iOS like generic Unix: it passes --sysroot=<SysRoot> (ld64 rejects it) and no
+	# --target, so the Linux-default Theos clang drives an ELF link. net9+ passes --target=arm64-apple-ios*
+	# and -isysroot itself. This wrapper normalises both cases.
+	mkdir -p "$WORK"
+	cat >"$WORK/ios-cc" <<EOF
+#!/bin/sh
+target=--target=arm64-apple-ios12.0
+for a do
+	shift
+	case "\$a" in
+	--sysroot=*) continue ;;
+	--target=* | -target) target= ;;
+	esac
+	set -- "\$@" "\$a"
+done
+exec "$IOS_CLANG" \$target "\$@" "$CLANG_RT_IOS"
+EOF
+	chmod +x "$WORK/ios-cc"
 	(cd "$PROJ" && dotnet publish "$CSPROJ" -c ExportRelease -r ios-arm64 -p:PublishAot=true \
 		-p:XCodePath="$FAKEXCODE/" -p:Xcrun=/bin/true -p:SysRoot="$SDK_HEADERS" \
-		-p:CppCompilerAndLinker="$IOS_CLANG" -p:StripSymbols=false \
-		-p:UseLdClassicXCodeLinker=false -o "$AOT" -v:q -nologo -clp:ErrorsOnly) ||
-		fail "dotnet publish (NativeAOT) failed"
+		-p:CppCompilerAndLinker="$WORK/ios-cc" -p:StripSymbols=false "${restore_cfg[@]}" \
+		-p:UseLdClassicXCodeLinker=false -o "$AOT" -v:q -nologo -clp:ErrorsOnly \
+		-flp:"logfile=$WORK/aot.log;verbosity=normal") || {
+		# MSB3073 only says the native link failed; the clang/ld64 reason is in the normal-verbosity log.
+		grep -E '^\s*(ld|clang[-0-9]*): |Undefined symbols|referenced from' "$WORK/aot.log" |
+			grep -v 'ld: warning' | sed 's/^[[:space:]]*/[link] /' | sort -u | head -n 40
+		fail "dotnet publish (NativeAOT) failed (full log: $WORK/aot.log)"
+	}
 	DLL="$PROJ/.godot/mono/temp/bin/ExportRelease/ios-arm64/$NAME.dll"
 	[ -f "$DLL" ] || fail "no $DLL; is the assembly name '$NAME'?"
 	[ "$(stat -c%s "$DLL")" -gt 100000 ] || fail "C# assembly $DLL is suspiciously small (<100 KB); scripts missing?"

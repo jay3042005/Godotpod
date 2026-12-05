@@ -6,6 +6,8 @@ GP_CACHE="$GP_HOME/cache"
 THEOS_DIR="${THEOS:-$HOME/theos}"
 TC_BIN="$THEOS_DIR/toolchain/linux/iphone/bin"
 SWIFT_COMPAT_DIR="$THEOS_DIR/toolchain/swift-5.8/iphone/lib/swift/iphoneos"
+# compiler-rt for iOS (___isPlatformVersionAtLeast for @available); the clang-11 toolchain lacks it.
+CLANG_RT_IOS="$THEOS_DIR/toolchain/swift-5.8/iphone/lib/clang/13.0.0/lib/darwin/libclang_rt.ios.a"
 SDK_HEADERS="$THEOS_DIR/sdks/iPhoneOS16.5.sdk"
 SDK_LINK="$THEOS_DIR/sdks/iPhoneOS26.5.sdk"
 DOTNET_DIR="$HOME/.dotnet"
