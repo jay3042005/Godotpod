@@ -35,6 +35,9 @@ then pushed to the phone over USB.
   uninstall; live memory and CPU of your game.
 - **Diagnostics** — tail the Godot log from the device and symbolicate crash reports (crashes and
   stackshots) against the exact binary you built, C# frames included.
+- **AI agents** — one click registers a `godotpod` MCP server and skill with the coding-agent CLIs it
+  finds (omp, Claude Code, OpenCode, Antigravity, Codex, Copilot, Gemini, Cursor), so an agent can
+  build your project's `.ipa` / `.deb` and install it on the phone.
 - SSH password stored in Windows Credential Manager, never in config files.
 
 | Setup Doctor | Device |
@@ -118,6 +121,37 @@ can install but cannot launch or kill the app, show live stats, stream logs or p
 
 | ![Apple ID login](docs/screenshots/apple-id-login.png) | ![Sideload on a non-jailbroken iPhone](docs/screenshots/device-sideload.png) |
 | --- | --- |
+
+## Coding agents (MCP, skill and CLI)
+
+**Settings → AI agents → Connect all** adds GodotPod to every agent CLI found on the PC. Each one gets:
+
+- an MCP server entry running `GodotPod.exe mcp` (stdio), with the tools `godotpod_status`,
+  `godotpod_inspect_project`, `godotpod_build`, `godotpod_build_status` and `godotpod_cancel_build`.
+  A build returns within `wait_seconds` and is then polled, so long C# builds never hit a tool timeout;
+- the `godotpod` skill ([skills/godotpod/SKILL.md](skills/godotpod/SKILL.md)), which tells the agent when and how to use them.
+
+| Agent | MCP config | Skill |
+| --- | --- | --- |
+| omp | `~/.omp/agent/mcp.json` | `~/.omp/agent/skills/godotpod` |
+| Claude Code | `~/.claude.json` | `~/.claude/skills/godotpod` |
+| OpenCode | `~/.config/opencode/opencode.json` | `~/.config/opencode/skills/godotpod` |
+| Antigravity CLI (`agy`) | `~/.gemini/config/mcp_config.json` | `~/.gemini/config/skills/godotpod` |
+| Antigravity IDE | `~/.gemini/antigravity/mcp_config.json` | `~/.gemini/config/skills/godotpod` |
+| Codex CLI | `~/.codex/config.toml` | `~/.codex/skills/godotpod` |
+| GitHub Copilot CLI | `~/.copilot/mcp-config.json` | `~/.copilot/skills/godotpod` |
+| Gemini CLI | `~/.gemini/settings.json` | `~/.gemini/skills/godotpod` |
+| Cursor CLI | `~/.cursor/mcp.json` | `~/.cursor/skills/godotpod` |
+
+The original config file is kept once as `<file>.godotpod-backup`. Builds use the project's settings
+from the Projects screen (or defaults) and need a finished Setup; Apple ID sideload installs stay in
+the app because sign-in and 2FA are interactive. The same is available from a terminal:
+
+```powershell
+GodotPod.exe agents list                 # detected agents and their connection state
+GodotPod.exe agents install [omp claude] # all detected agents when no id is given
+GodotPod.exe build C:\path\to\game --install none --json | Out-String
+```
 
 ## Limitations
 

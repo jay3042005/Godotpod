@@ -1,3 +1,6 @@
+mod agents;
+mod headless;
+mod mcp;
 mod project;
 mod tasks;
 
@@ -228,6 +231,60 @@ fn detect_godot() -> Vec<GodotCandidate> {
     out
 }
 
+const CLI_USAGE: &str = "GodotPod — build Godot 4 games for iOS on Windows
+
+  GodotPod                 open the app
+  GodotPod build ...       build a project without the window (GodotPod build --help)
+  GodotPod mcp             MCP server on stdio for coding agents
+  GodotPod agents ...      register the MCP server and skill with coding agents (list|install|uninstall)";
+
+/// Release builds are GUI-subsystem executables: when started from a terminal without redirection
+/// they have no stdout, so attach to the parent console for CLI output.
+#[cfg(windows)]
+fn attach_console() {
+    use windows_sys::Win32::System::Console::{AttachConsole, GetStdHandle, ATTACH_PARENT_PROCESS, STD_OUTPUT_HANDLE};
+    // SAFETY: plain Win32 calls without pointers.
+    unsafe {
+        let h = GetStdHandle(STD_OUTPUT_HANDLE);
+        if h.is_null() || h == windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE {
+            AttachConsole(ATTACH_PARENT_PROCESS);
+        }
+    }
+}
+#[cfg(not(windows))]
+fn attach_console() {}
+
+/// Command-line modes. `None` means: start the app window.
+pub fn cli(args: &[String]) -> Option<i32> {
+    let (cmd, rest) = args.split_first()?;
+    let help = |a: &[String]| a.iter().any(|x| x == "--help" || x == "-h");
+    match cmd.as_str() {
+        "mcp" => Some(mcp::serve()),
+        "build" => {
+            attach_console();
+            if help(rest) {
+                println!("{}", headless::BUILD_USAGE);
+                return Some(0);
+            }
+            Some(headless::cli_build(rest))
+        }
+        "agents" => {
+            attach_console();
+            if help(rest) {
+                println!("{}", agents::USAGE);
+                return Some(0);
+            }
+            Some(agents::cli(rest))
+        }
+        "--help" | "-h" | "help" => {
+            attach_console();
+            println!("{CLI_USAGE}");
+            Some(0)
+        }
+        _ => None,
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -251,6 +308,9 @@ pub fn run() {
             project::inspect_project,
             project::ensure_ios_preset,
             project::enable_etc2_astc,
+            agents::agents_list,
+            agents::agents_install,
+            agents::agents_uninstall,
         ])
         .run(tauri::generate_context!())
         .expect("error while running GodotPod");

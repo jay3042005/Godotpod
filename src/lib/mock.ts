@@ -1,7 +1,26 @@
 // Browser mock of the Tauri backend: lets the whole UI run via `npm run dev` without Tauri.
 // Tasks replay realistic pipeline output (including `@@` events) with small delays.
-import type { AppConfig, GodotCandidate, PathStat, ProjectInfo } from "./types";
+import type { AgentStatus, AppConfig, GodotCandidate, PathStat, ProjectInfo } from "./types";
 import { DEFAULT_CONFIG, defaultProjectSettings } from "./types";
+
+const mockAgents: AgentStatus[] = [
+  ["omp", "omp (oh-my-pi)", ".omp\\agent\\mcp.json", ".omp\\agent\\skills"],
+  ["claude", "Claude Code", ".claude.json", ".claude\\skills"],
+  ["opencode", "OpenCode", ".config\\opencode\\opencode.json", ".config\\opencode\\skills"],
+  ["agy", "Antigravity CLI (agy)", ".gemini\\config\\mcp_config.json", ".gemini\\config\\skills"],
+  ["codex", "Codex CLI", ".codex\\config.toml", ".codex\\skills"],
+].map(([id, name, mcp, skills]) => ({
+  id,
+  name,
+  detected: true,
+  foundAt: `C:\\Users\\you\\${mcp}`,
+  mcpFile: `C:\\Users\\you\\${mcp}`,
+  skillFile: `C:\\Users\\you\\${skills}\\godotpod\\SKILL.md`,
+  mcpInstalled: false,
+  skillInstalled: false,
+  mcpStale: false,
+  error: null,
+}));
 
 type Handler = (payload: unknown) => void;
 const listeners: Record<string, Set<Handler>> = {};
@@ -468,6 +487,16 @@ Heaviest stack for the target process:
       case "enable_etc2_astc":
         (projectState[a.path as string] ??= { etc2: false, preset: false }).etc2 = true;
         return null;
+      case "agents_list":
+      case "agents_install":
+      case "agents_uninstall": {
+        const ids = (a.ids as string[] | undefined) ?? [];
+        for (const ag of mockAgents) {
+          const hit = ids.length ? ids.includes(ag.id) : cmd === "agents_uninstall" || ag.detected;
+          if (hit && cmd !== "agents_list") ag.mcpInstalled = ag.skillInstalled = cmd === "agents_install";
+        }
+        return mockAgents.map((x) => ({ ...x }));
+      }
       default:
         throw new Error(`mock: unknown command ${cmd}`);
     }

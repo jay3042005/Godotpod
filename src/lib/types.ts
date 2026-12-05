@@ -83,6 +83,20 @@ export interface GodotCandidate {
   source: string;
 }
 
+/** A coding-agent CLI and whether GodotPod's MCP server + skill are registered with it. */
+export interface AgentStatus {
+  id: string;
+  name: string;
+  detected: boolean;
+  foundAt: string | null;
+  mcpFile: string;
+  skillFile: string;
+  mcpInstalled: boolean;
+  skillInstalled: boolean;
+  mcpStale: boolean;
+  error: string | null;
+}
+
 export interface PathStat {
   exists: boolean;
   isDir: boolean;

@@ -5,6 +5,7 @@ import { Button, Card, Field, PageHeader } from "../components/ui";
 import { invoke, pickFile } from "../lib/bridge";
 import { ACCENTS, type GodotCandidate } from "../lib/types";
 import { AppleIdCard } from "../components/AppleIdCard";
+import { AgentsCard } from "../components/AgentsCard";
 
 export function SettingsScreen() {
   const { cfg, setCfg, sshPassword, setSshPassword, ctx, toast, setScreen } = useStore();
@@ -77,6 +78,8 @@ export function SettingsScreen() {
               </Field>
             </div>
           </Card>
+
+          <AgentsCard />
         </div>
 
         <div className="stack">
