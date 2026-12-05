@@ -23,7 +23,7 @@ then pushed to the phone over USB.
 
 - **Setup Doctor** — checks every piece of the toolchain (WSL distro, Theos, clang/ld64/ldid, iPhoneOS SDKs,
   .NET 9, Godot iOS templates, uv, Godot editor, Apple Mobile Device service) and fixes each one with a click.
-  Can create a dedicated `GodotPod` WSL distro for you.
+  Can create a dedicated `GodotPod` WSL distro for you from the official Debian 12 image (`wsl --import`, no Microsoft Store).
 - **Projects** — add any Godot 4 project (C# or GDScript), see what blocks an iOS build (no main scene, ETC2/ASTC import off,
   no iOS export preset) and fix it in place (backups are written first). Per-project bundle id, version,
   auto-incrementing build number, renderer, icon, install method and debug logging.

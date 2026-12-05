@@ -6,7 +6,7 @@ import { LogConsole } from "../components/LogConsole";
 import { atom, useAtom } from "../lib/atom";
 import { LogStore } from "../lib/log";
 import { invoke, pickFile } from "../lib/bridge";
-import { CHECKS, PLUMESIGN_URL, PLUMESIGN_VERSION, dirName, plumesignPath, runCollect, setupTask, startTask, wslList, type Ctx, type TaskSpec } from "../lib/pipeline";
+import { CHECKS, PLUMESIGN_URL, PLUMESIGN_VERSION, dirName, joinWin, plumesignPath, runCollect, setupTask, startTask, toWsl, wslList, type Ctx, type TaskSpec } from "../lib/pipeline";
 import type { GodotCandidate, PathStat } from "../lib/types";
 
 interface FixState {
@@ -121,20 +121,17 @@ async function fix(ctx: Ctx, step: string, rerunDoctor: () => Promise<void>) {
   await rerunDoctor();
 }
 
-async function createDistro(name: string, user: string, onDone: (name: string) => void) {
+/** Same recipe as a hand-made build distro: official Debian 12 rootfs + `wsl --import` (no Microsoft
+ *  Store or `wsl --install`), then a user with passwordless sudo and the wsl.conf the pipeline needs. */
+async function createDistro(ctx: Ctx, name: string, user: string, onDone: (name: string) => void) {
   busy.set("create");
   drawer.set(true);
-  const sudoers = `${user} ALL=(ALL) NOPASSWD:ALL`;
-  const init = [
-    "set -e",
-    `id -u ${user} >/dev/null 2>&1 || useradd -m -s /bin/bash -G sudo ${user}`,
-    `echo '${sudoers}' > /etc/sudoers.d/90-${user} && chmod 440 /etc/sudoers.d/90-${user}`,
-    `printf '[user]\\ndefault=${user}\\n[interop]\\nappendWindowsPath=false\\n' > /etc/wsl.conf`,
-    "echo distro ready",
-  ].join(" && ");
   const steps: [string, TaskSpec][] = [
-    [`Install Ubuntu 24.04 as "${name}"`, { program: "wsl.exe", args: ["--install", "Ubuntu-24.04", "--name", name, "--no-launch"] }],
-    [`Create user ${user}`, { program: "wsl.exe", args: ["-d", name, "-u", "root", "-e", "bash", "-c", init] }],
+    [
+      `Download Debian 12 and import it as "${name}"`,
+      { program: "powershell.exe", args: ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", joinWin(ctx.resDir, "create-distro.ps1"), "-Name", name] },
+    ],
+    [`Create user ${user}`, { program: "wsl.exe", args: ["-d", name, "-u", "root", "-e", "bash", `${toWsl(ctx.resDir)}/provision-distro.sh`, user] }],
     ["Restart distro", { program: "wsl.exe", args: ["--terminate", name] }],
   ];
   for (const [label, spec] of steps) {
@@ -242,7 +239,7 @@ export function SetupScreen() {
                   <input value={newUser} onChange={(e) => setNewUser(e.target.value.replace(/[^a-z0-9_-]/g, ""))} />
                 </Field>
               </div>
-              <p className="muted small">Installs Ubuntu 24.04 with passwordless sudo for the user. Needs a few GB of disk.</p>
+              <p className="muted small">Downloads the official Debian 12 image (~30 MB) and imports it with wsl --import — no Microsoft Store needed. The user gets passwordless sudo. Needs a few GB of disk.</p>
               <div className="row gap-s">
                 <Button
                   variant="primary"
@@ -250,7 +247,7 @@ export function SetupScreen() {
                   loading={busyStep === "create"}
                   disabled={!newName || !newUser || !!busyStep}
                   onClick={() =>
-                    createDistro(newName, newUser, (n) => {
+                    createDistro(ctx, newName, newUser, (n) => {
                       setCreating(false);
                       chooseDistro(n);
                     })

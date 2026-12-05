@@ -36,6 +36,7 @@
     "resources": {
       "../pipeline/*.sh": "pipeline/",
       "../pipeline/*.py": "pipeline/",
+      "../pipeline/*.ps1": "pipeline/",
       "../pipeline/templates/*": "pipeline/templates/"
     },
     "icon": [
