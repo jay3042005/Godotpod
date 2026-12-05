@@ -24,7 +24,7 @@ interface Warning {
 
 function warningsFor(info: ProjectInfo, p: ProjectSettings, godotVersion: string, actions: { etc2: () => Promise<void>; preset: () => Promise<void> }): Warning[] {
   const w: Warning[] = [];
-  if (!info.isCsharp) w.push({ tone: "error", text: "No C# (.NET) in this project. GodotPod builds Godot .NET projects (NativeAOT)." });
+  if (!info.mainScene) w.push({ tone: "error", text: "No main scene (application/run/main_scene). Set one in Project Settings → Application → Run; the game quits on launch without it." });
   if (!info.etc2Astc)
     w.push({ tone: "warn", text: "ETC2/ASTC texture import is off — iOS needs it (rendering/textures/vram_compression/import_etc2_astc).", fix: { label: "Enable", run: actions.etc2 } });
   if (!info.godotpodPreset)
@@ -148,7 +148,7 @@ export function ProjectsScreen() {
             <>
               <div className="chips">
                 {info.godotVersion && <Chip tone="info">Godot {info.godotVersion}</Chip>}
-                <Chip tone={info.isCsharp ? "ok" : "error"}>{info.isCsharp ? `C# · ${info.assemblyName}` : "GDScript only"}</Chip>
+                <Chip tone="ok">{info.isCsharp ? `C# · ${info.assemblyName}` : "GDScript"}</Chip>
                 {info.renderer && <Chip>{info.renderer}</Chip>}
                 <Chip tone={info.etc2Astc ? "ok" : "warn"}>ETC2/ASTC {info.etc2Astc ? "on" : "off"}</Chip>
                 <Chip tone={info.godotpodPreset ? "ok" : "warn"}>{info.godotpodPreset ? "iOS preset" : "no iOS preset"}</Chip>

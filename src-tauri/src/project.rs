@@ -186,7 +186,11 @@ pub fn inspect_project(path: String) -> Result<ProjectInfo, String> {
         .get("dotnet", "project/assembly_name")
         .map(unquote)
         .or_else(|| csproj.clone())
-        .unwrap_or_else(|| name.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_').collect());
+        .unwrap_or_else(|| {
+            // GDScript projects: the file name of the app binary/.pck, so ASCII only.
+            let n: String = name.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+            if n.is_empty() { "game".into() } else { n }
+        });
     let is_csharp = features.iter().any(|f| f == "C#") || csproj.is_some();
     let godot_version = features
         .iter()

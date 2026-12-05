@@ -337,7 +337,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       const info = await refreshInspect(p.path);
       if (!info) return fail(null, `Cannot read ${p.path}\\project.godot`);
-      if (!info.isCsharp) return fail(null, "This project has no C# (.NET) code; GodotPod builds Godot .NET projects only.");
+      if (!info.mainScene) return fail(null, "This project has no main scene (Project Settings → Application → Run → Main Scene); the game would quit on launch.");
 
       // 1. Export PCK on Windows with Godot headless.
       setStage("export", { status: "running", startedAt: Date.now() });

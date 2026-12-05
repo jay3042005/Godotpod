@@ -1,7 +1,8 @@
 #!/bin/bash
-# Build a Godot 4 C# (.NET) project for iOS without macOS/Xcode.
+# Build a Godot 4 project for iOS without macOS/Xcode. C# (.NET) projects and GDScript-only projects.
 #   C#   -> NativeAOT ios-arm64 library (.NET 9 ILCompiler with Theos clang/ld64, iPhoneOS16.5 headers),
-#           shipped as <name>.app/Frameworks/<name>.framework/<name> (where Godot's dlopen looks for it)
+#           shipped as <name>.app/Frameworks/<name>.framework/<name> (where Godot's dlopen looks for it).
+#           Skipped for projects without a .csproj: the .NET template runs them without loading .NET.
 #   app  -> libgodot.a from the official iOS export template, linked with Theos ld64 against iPhoneOS26.5
 #   pack -> the .pck exported by Godot (--export-pack) on the host
 # Profiles: jailbreak (default) signs the private entitlements an uncontained jailbreak app needs and can
@@ -79,6 +80,9 @@ FW_BUNDLE_ID="$BUNDLE_ID.${FW_NAME}-aot"
 [ -n "$OUT" ] || OUT="$GP_HOME/out/$BUNDLE_ID"
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd)
+# A project is C# when it has a .csproj at its root (what Godot itself requires to build C#).
+CSHARP=0
+compgen -G "$PROJECT/*.csproj" >/dev/null && CSHARP=1
 
 # Toolchain prerequisites (doctor.sh reports the same things with setup step ids).
 for b in "${TOOLCHAIN_BINS[@]}" install_name_tool; do [ -x "$TC_BIN/$b" ] || die "toolchain missing $TC_BIN/$b (setup step: toolchain)"; done
@@ -87,14 +91,15 @@ for l in "${SWIFT_COMPAT_LIBS[@]}"; do [ -f "$SWIFT_COMPAT_DIR/$l" ] || die "too
 [ -f "$CLANG_RT_IOS" ] || die "toolchain missing $CLANG_RT_IOS (setup step: toolchain)"
 sdk_ok "$SDK_LINK" || die "missing $SDK_LINK (setup step: sdk_link)"
 TPL=$(find_template_dir "$GODOT_VERSION") || die "no iOS export template for Godot $GODOT_VERSION (setup step: godot_templates)"
-if [ $SKIP_AOT = 0 ]; then
+if [ $CSHARP = 1 ] && [ $SKIP_AOT = 0 ]; then
 	[ -x "$DOTNET_DIR/dotnet" ] || die "missing $DOTNET_DIR/dotnet (setup step: dotnet)"
 	[ -x "$IOS_CLANG" ] && sdk_ok "$FAKEXCODE_SDK" || die "missing ios-clang/fakexcode wrappers (setup step: wrappers)"
 fi
 
 WORK="$GP_HOME/work/$BUNDLE_ID"
 PROJ="$WORK/project"
-[ $IN_PLACE = 0 ] || PROJ=$PROJECT
+# GDScript projects only need project.godot from the source: the scripts are already in the .pck.
+[ $IN_PLACE = 0 ] && [ $CSHARP = 1 ] || PROJ=$PROJECT
 AOT="$WORK/aot"
 OBJ="$WORK/obj"
 APP="$WORK/app/$NAME.app"
@@ -119,10 +124,12 @@ stage_done() { ev_stage "$CURRENT_STAGE" done "$@"; CURRENT_STAGE=""; }
 
 xml_escape() { local s=${1//&/&amp;}; s=${s//</&lt;}; s=${s//>/&gt;}; printf '%s' "$s"; }
 
-log "GodotPod build ($PROFILE): $DISPLAY_NAME ($BUNDLE_ID) $VERSION ($BUILD_NUM), Godot $GODOT_VERSION, template $TPL"
+log "GodotPod build ($PROFILE): $DISPLAY_NAME ($BUNDLE_ID) $VERSION ($BUILD_NUM), Godot $GODOT_VERSION, $([ $CSHARP = 1 ] && echo C# || echo GDScript), template $TPL"
 
 # ------------------------------------------------------------------ sync
-if [ $IN_PLACE = 1 ]; then
+if [ $CSHARP = 0 ]; then
+	ev_stage sync skip "GDScript project: nothing to compile, scripts are in the .pck"
+elif [ $IN_PLACE = 1 ]; then
 	ev_stage sync skip "building in place from $PROJECT"
 else
 	stage sync
@@ -134,6 +141,9 @@ else
 fi
 
 # ------------------------------------------------------------------ aot
+if [ $CSHARP = 0 ]; then
+	ev_stage aot skip "GDScript project (no .csproj)"
+else # ------------------------------------------------- C# only, through the end of the aot stage
 if [ -f "$PROJ/$NAME.csproj" ]; then CSPROJ="$NAME.csproj"
 else
 	mapfile -t projs < <(cd "$PROJ" && ls -1 ./*.csproj 2>/dev/null)
@@ -221,6 +231,7 @@ EOF
 	[ -f "$AOT/$NAME.dylib" ] || fail "NativeAOT produced no $NAME.dylib"
 	stage_done "$(stat -c%s "$AOT/$NAME.dylib") bytes"
 fi
+fi # C# only
 
 # ------------------------------------------------------------------ link
 stage link
@@ -242,23 +253,27 @@ fi
 grep -vE '^ld: warning: (object file|could not create compact|Could not find or use auto-linked)' "$OBJ/link.log" || true
 # Unsigned copies next to the linked executable, for symbolication (code addresses match the signed app).
 # The library is loaded as a framework, so it gets the matching install name.
-cp "$AOT/$NAME.dylib" "$OBJ/$NAME.dylib"
-"$TC_BIN/install_name_tool" -id "@rpath/$NAME.framework/$NAME" "$OBJ/$NAME.dylib" || fail "install_name_tool failed on $NAME.dylib"
+if [ $CSHARP = 1 ]; then
+	cp "$AOT/$NAME.dylib" "$OBJ/$NAME.dylib"
+	"$TC_BIN/install_name_tool" -id "@rpath/$NAME.framework/$NAME" "$OBJ/$NAME.dylib" || fail "install_name_tool failed on $NAME.dylib"
+fi
 stage_done "$(stat -c%s "$OBJ/$NAME") bytes"
 
 # ------------------------------------------------------------------ assemble
 stage assemble
 rm -rf "$WORK/app" && mkdir -p "$APP"
 cp "$OBJ/$NAME" "$APP/$NAME"
-FW="$APP/Frameworks/$NAME.framework"
-mkdir -p "$FW"
-cp "$OBJ/$NAME.dylib" "$FW/$NAME"
-fwplist=$(<"$HERE/templates/Framework-Info.plist.in")
-fwplist=${fwplist//@NAME@/$NAME}
-fwplist=${fwplist//@FW_BUNDLE_ID@/$FW_BUNDLE_ID}
-fwplist=${fwplist//@VERSION@/$VERSION}
-fwplist=${fwplist//@BUILD@/$BUILD_NUM}
-printf '%s\n' "$fwplist" >"$FW/Info.plist"
+if [ $CSHARP = 1 ]; then
+	FW="$APP/Frameworks/$NAME.framework"
+	mkdir -p "$FW"
+	cp "$OBJ/$NAME.dylib" "$FW/$NAME"
+	fwplist=$(<"$HERE/templates/Framework-Info.plist.in")
+	fwplist=${fwplist//@NAME@/$NAME}
+	fwplist=${fwplist//@FW_BUNDLE_ID@/$FW_BUNDLE_ID}
+	fwplist=${fwplist//@VERSION@/$VERSION}
+	fwplist=${fwplist//@BUILD@/$BUILD_NUM}
+	printf '%s\n' "$fwplist" >"$FW/Info.plist"
+fi
 cp "$PCK" "$APP/$NAME.pck"
 # NativeAOT on iOS loads ICU from [NSBundle mainBundle] icudt.dat at the first culture lookup and
 # crashes (strdup(NULL) in GlobalizationNative_GetICUDataPathFallback) if it is missing.
@@ -349,10 +364,11 @@ stage_done
 # ------------------------------------------------------------------ sign
 stage sign
 # Entitlements belong to the main executable only; the framework gets a plain ad-hoc signature.
-"$TC_BIN/ldid" -S "$FW/$NAME" || fail "ldid failed on $NAME.framework"
+[ $CSHARP = 0 ] || "$TC_BIN/ldid" -S "$FW/$NAME" || fail "ldid failed on $NAME.framework"
 "$TC_BIN/ldid" -S"$ENT" "$APP/$NAME" || fail "ldid failed on $NAME"
 find "$APP" -type d -exec chmod 755 {} + && find "$APP" -type f -exec chmod 644 {} +
-chmod 755 "$APP/$NAME" "$FW/$NAME"
+chmod 755 "$APP/$NAME"
+[ $CSHARP = 0 ] || chmod 755 "$FW/$NAME"
 stage_done
 
 # ------------------------------------------------------------------ package

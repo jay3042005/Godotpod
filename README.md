@@ -5,7 +5,7 @@
 <h1 align="center">GodotPod</h1>
 
 <p align="center">
-  Build <b>Godot 4 C# (.NET)</b> games for <b>iOS</b> on <b>Windows</b> — no Mac, no Xcode —
+  Build <b>Godot 4</b> games (<b>C# / .NET</b> or <b>GDScript</b>) for <b>iOS</b> on <b>Windows</b> — no Mac, no Xcode —
   and install them on a jailbroken iPhone in one click.
 </p>
 
@@ -14,7 +14,7 @@
 </p>
 
 GodotPod is a desktop app (Tauri 2 + React) that drives a complete iOS build pipeline inside a
-WSL2 Linux distro: Godot exports your game's `.pck` on Windows, the C# code is compiled with
+WSL2 Linux distro: Godot exports your game's `.pck` on Windows, C# code (if any) is compiled with
 .NET NativeAOT for `ios-arm64`, the official Godot iOS engine library is linked with an open-source
 Apple toolchain (Theos / ld64), the app is signed with `ldid` and packaged as a `.deb` or `.ipa`,
 then pushed to the phone over USB.
@@ -24,10 +24,11 @@ then pushed to the phone over USB.
 - **Setup Doctor** — checks every piece of the toolchain (WSL distro, Theos, clang/ld64/ldid, iPhoneOS SDKs,
   .NET 9, Godot iOS templates, uv, Godot editor, Apple Mobile Device service) and fixes each one with a click.
   Can create a dedicated `GodotPod` WSL distro for you.
-- **Projects** — add any Godot 4 .NET project, see what blocks an iOS build (no C#, ETC2/ASTC import off,
+- **Projects** — add any Godot 4 project (C# or GDScript), see what blocks an iOS build (no main scene, ETC2/ASTC import off,
   no iOS export preset) and fix it in place (backups are written first). Per-project bundle id, version,
   auto-incrementing build number, renderer, icon, install method and debug logging.
-- **Build** — an 8-stage pipeline (Export PCK → Sync → C# AOT → Link → Assemble → Sign → Package → Install)
+- **Build** — an 8-stage pipeline (Export PCK → Sync → C# AOT → Link → Assemble → Sign → Package → Install;
+  GDScript projects skip Sync and C# AOT)
   with per-stage timing, a filterable live log, *Fast rebuild* (skip AOT when only assets changed) and
   **Build & Run**.
 - **Device** — model, iOS version, jailbreak type and TrollStore detection; install / launch / kill /
@@ -43,8 +44,8 @@ then pushed to the phone over USB.
 ## Requirements
 
 - **Windows 11** with **WSL2** (`wsl --install` once, if you have never used WSL).
-- **Godot 4.x .NET** editor for Windows (e.g. `winget install GodotEngine.GodotEngine.Mono`). GodotPod only
-  builds C# projects; the iOS export templates for the same Godot version are downloaded during setup.
+- **Godot 4.x .NET** editor for Windows (e.g. `winget install GodotEngine.GodotEngine.Mono`). It builds both
+  C# and GDScript projects; the iOS export templates for the same Godot version are downloaded during setup.
 - [**uv**](https://docs.astral.sh/uv/) (`winget install astral-sh.uv`) — runs the device helper.
 - **Apple Devices** (Microsoft Store) or **iTunes**, which provide the Apple Mobile Device service (usbmuxd).
 - An iPhone with an **A11 chip or newer** that is either
