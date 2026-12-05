@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Free Apple ID signing (plumesign) provisions the entitlements found in the binary: public keys only. -->
+	<key>application-identifier</key><string>@BUNDLE_ID@</string>
+	<key>get-task-allow</key><true/>
+</dict>
+</plist>

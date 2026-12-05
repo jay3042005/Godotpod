@@ -1,0 +1,49 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "GodotPod",
+  "version": "0.1.0",
+  "identifier": "dev.godotpod.app",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "GodotPod",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 1024,
+        "minHeight": 680,
+        "backgroundColor": "#0d0e11"
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "publisher": "GodotPod contributors",
+    "copyright": "MIT License, GodotPod contributors",
+    "category": "DeveloperTool",
+    "shortDescription": "Godot C# to iOS builder for Windows",
+    "longDescription": "Build Godot 4 C# (.NET) games for iOS on Windows through WSL2 and install them on a jailbroken iPhone.",
+    "resources": {
+      "../pipeline/*.sh": "pipeline/",
+      "../pipeline/*.py": "pipeline/",
+      "../pipeline/templates/*": "pipeline/templates/"
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}

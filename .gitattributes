@@ -1,0 +1,10 @@
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.in text eol=lf
+*.plist text eol=lf
+*.mm text eol=lf
+*.png binary
+*.ico binary
+*.icns binary
+pipeline/** text eol=lf

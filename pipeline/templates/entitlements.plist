@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>application-identifier</key><string>@BUNDLE_ID@</string>
+	<key>get-task-allow</key><true/>
+	<key>platform-application</key><true/>
+	<key>com.apple.private.security.no-container</key><true/>
+	<key>com.apple.private.skip-library-validation</key><true/>
+	<!-- Uncontained jailbreak apps fall under the platform policy, which denies GPU/IOSurface/HID user clients unless entitled. -->
+	<key>com.apple.security.iokit-user-client-class</key>
+	<array>
+		<string>AGXDeviceUserClient</string>
+		<string>AGXSharedUserClient</string>
+		<string>AGXCommandQueue</string>
+		<string>IOAccelDevice</string>
+		<string>IOAccelDevice2</string>
+		<string>IOAccelSharedUserClient</string>
+		<string>IOAccelSharedUserClient2</string>
+		<string>IOAccelSubmitter2</string>
+		<string>IOAccelContext</string>
+		<string>IOAccelContext2</string>
+		<string>IOSurfaceRootUserClient</string>
+		<string>IOSurfaceSendRight</string>
+		<string>IOHIDEventServiceFastPathUserClient</string>
+		<string>IOHIDLibUserClient</string>
+		<string>IOMobileFramebufferUserClient</string>
+		<string>AppleKeyStoreUserClient</string>
+	</array>
+</dict>
+</plist>
